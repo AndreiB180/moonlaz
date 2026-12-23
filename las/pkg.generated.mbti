@@ -22,16 +22,21 @@ pub impl Show for LasError
 
 // Types and methods
 pub struct LasFile {
+  minor_version : Int32
   format : Int32
   record_size : Int32
   count : Int64
   offset : Int32
+  scale : (Double, Double, Double)
+  origin : (Double, Double, Double)
   vlr : @laz.LazVlr?
   // private fields
 }
 pub fn LasFile::parse(BytesView) -> Self raise LasError
 pub fn LasFile::points(Self) -> Bytes raise LasError
 pub fn LasFile::reader(Self, fields? : Array[@fields.Field]) -> @laz.LazReader?
+pub fn LasFile::to_las(Self) -> Bytes raise LasError
+pub fn LasFile::to_laz(Self, chunk_size? : @laz.ChunkSize) -> Bytes raise LasError
 
 // Type aliases
 

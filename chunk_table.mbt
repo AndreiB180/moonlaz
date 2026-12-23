@@ -64,13 +64,13 @@ fn write_chunk_table(
 }
 
 ///|
-/// The chunk table of the compressed points that start at `start`, or `None` if
-/// there is none or it cannot be read.
+/// The chunk table of the compressed points that start at `start` and the position
+/// after it, or `None` if there is none or it cannot be read.
 fn read_chunk_table(
   data : BytesView,
   start : Int32,
   chunk_size : ChunkSize,
-) -> Array[ChunkEntry]? {
+) -> (Array[ChunkEntry], Int32)? {
   guard find_chunk_table(data, start) is Some(at) && at <= data.length() - 8 else {
     return None
   }
@@ -80,7 +80,7 @@ fn read_chunk_table(
   guard count <= data.length().reinterpret_as_uint() else { return None }
   let entries = []
   if count == 0 {
-    return Some(entries)
+    return Some((entries, at + 8))
   }
   let fault = @coder.FaultFlag()
   let decoder = @coder.Decoder(data, at + 8, fault)
@@ -91,7 +91,7 @@ fn read_chunk_table(
     guard fault.get() is None else { return None }
     entries.push(last)
   }
-  Some(entries)
+  Some((entries, decoder.position()))
 }
 
 ///|

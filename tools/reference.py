@@ -3,6 +3,7 @@ laz-rs (package lazrs) and LASzip (package laszip)."""
 
 import io
 import struct
+import subprocess
 
 import laszip
 import lazrs
@@ -131,3 +132,13 @@ def split(laz):
             vlr = laz[at + 54 : at + 54 + length]
         at += 54 + length
     return offset, vlr, laz[offset:]
+
+
+def run_laszip(program, fmt, extra, version, points, base=0, chunks=()):
+    """The laszip record and the compressed points, made by tools/laszip_chunks.cpp."""
+    arguments = [fmt, SIZES[fmt] + extra, version, base, *chunks]
+    out = subprocess.run(
+        [program, *map(str, arguments)], input=points, stdout=subprocess.PIPE, check=True
+    ).stdout
+    end = 4 + struct.unpack_from("<I", out)[0]
+    return out[4:end], out[end:]

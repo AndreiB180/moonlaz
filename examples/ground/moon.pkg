@@ -1,0 +1,8 @@
+import {
+  "AndreiB180/laz/las",
+  "moonbitlang/core/env",
+  "moonbitlang/x/fs",
+  "wrMamba/moonlas",
+}
+
+pkgtype(kind: "executable")

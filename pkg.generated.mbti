@@ -61,6 +61,7 @@ pub enum Compressor {
 type LazReader
 pub fn LazReader::LazReader(LazVlr, BytesView, count~ : Int64, offset? : Int32, fields? : Array[@fields.Field]) -> Self
 pub fn LazReader::chunk_table(Self) -> ArrayView[ChunkEntry]?
+pub fn LazReader::end(Self) -> Int32?
 pub fn LazReader::read(Self, Int32) -> Bytes raise LazError
 pub fn LazReader::remaining(Self) -> Int64
 pub fn LazReader::seek(Self, Int64) -> Unit raise LazError

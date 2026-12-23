@@ -86,3 +86,23 @@ test "points on which the original programs disagree" {
     ),
   )
 }
+
+///|
+test "original files as LAS and back" {
+  for fixture in @conformance.fixtures {
+    guard fixture.points is Some(_) else { continue }
+    let file = @las.LasFile::parse(fixture.data())
+    let las = file.to_las()
+    let laz = @las.LasFile::parse(las).to_laz()
+    assert_eq(@las.LasFile::parse(laz).to_las(), las)
+    guard file.vlr is Some(vlr) && !(vlr.compressor is Pointwise) else {
+      continue
+    }
+    let written = @las.LasFile::parse(laz)
+    // the same version and chunk size as in the original program
+    if written.vlr.map(vlr => vlr.items().to_owned()) ==
+      Some(vlr.items().to_owned()) {
+      assert_eq(laz[written.offset:], fixture.data()[file.offset:])
+    }
+  }
+}

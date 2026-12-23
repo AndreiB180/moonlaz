@@ -7,6 +7,8 @@ struct LazReader {
   count : Int64
   selected : (@fields.Field) -> Bool
   table : Array[ChunkEntry]?
+  /// Position after the chunk table.
+  table_end : Int32?
   /// Index of the next point.
   mut next : Int64
   /// The chunk of the last point that was read.
@@ -40,9 +42,13 @@ pub fn LazReader::LazReader(
   offset~ : Int32 = 0,
   fields? : Array[@fields.Field],
 ) -> LazReader {
-  let table = match vlr.compressor {
-    Pointwise => None
-    _ => read_chunk_table(data, offset, vlr.chunk_size)
+  let (table, table_end) = match vlr.compressor {
+    Pointwise => (None, None)
+    _ =>
+      match read_chunk_table(data, offset, vlr.chunk_size) {
+        Some((table, end)) => (Some(table), Some(end))
+        None => (None, None)
+      }
   }
   let reader = {
     vlr,
@@ -54,6 +60,7 @@ pub fn LazReader::LazReader(
       Some(fields) => field => fields.contains(field)
     },
     table,
+    table_end,
     next: 0,
     chunk: None,
     left: 0,
@@ -75,6 +82,18 @@ pub fn LazReader::remaining(self : LazReader) -> Int64 {
 /// The chunk table, if the file has one.
 pub fn LazReader::chunk_table(self : LazReader) -> ArrayView[ChunkEntry]? {
   self.table.map(table => table[:])
+}
+
+///|
+/// Position in `data` after everything that belongs to the points, which includes
+/// the chunk table. `None` if there should be a chunk table but there is none, and
+/// for files of the obsolete kind without chunks until all points are read.
+pub fn LazReader::end(self : LazReader) -> Int32? {
+  match (self.vlr.compressor, self.chunk) {
+    (Pointwise, _) if self.count == 0 => Some(self.start)
+    (Pointwise, Some(chunk)) if self.next == self.count => Some(chunk.end())
+    _ => self.table_end
+  }
 }
 
 ///|

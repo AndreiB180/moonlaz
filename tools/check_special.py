@@ -1,6 +1,9 @@
 """Where laz-rs and LASzip differ: what do they make of our files?
 
-    moon run --release cmd/special | python check_special.py
+    moon run --release cmd/special | python check_special.py [program]
+
+The program is tools/laszip_chunks.cpp. It is needed for the obsolete version 1, which
+the Python package of LASzip cannot write.
 """
 
 import sys
@@ -36,8 +39,11 @@ while name := sys.stdin.readline().strip():
     rs_bytes = attempt(lambda: compress_rs(vlr, points, base=base))
     cpp = attempt(lambda: decompress_cpp(laz))
     cpp_bytes = attempt(lambda: split(compress_cpp(fmt, extra, points))[2])
-    # LASzip cannot write version 1
     old = "version 1" in name
+    if old:
+        cpp_bytes = packed if len(sys.argv) < 2 else run_laszip(
+            sys.argv[1], fmt, extra, 1, points, base)[1]
+        failed |= cpp_bytes != packed
     # laz-rs does not know the scheme of LASzip for version 1 of the extra bytes
     failed |= cpp != points or (rs != points and not old)
     # does the original recover its own output?
@@ -45,6 +51,6 @@ while name := sys.stdin.readline().strip():
     lossy_cpp = "" if old or attempt(
         lambda: decompress_cpp(compress_cpp(fmt, extra, points))) == points else " loses data"
     print(columns % (name, verdict(rs, points), verdict(rs_bytes, packed) , verdict(cpp, points),
-                     "-" if old else verdict(cpp_bytes, packed)),
+                     "-" if old and len(sys.argv) < 2 else verdict(cpp_bytes, packed)),
           ("| laz-rs" + lossy if lossy else "") + ("| LASzip" + lossy_cpp if lossy_cpp else ""))
 sys.exit("our points were not read back" if failed else 0)

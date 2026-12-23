@@ -122,3 +122,116 @@ test "files that cannot be read" {
   let result = Ok(parse(plain).points()) catch { error => Err(error) }
   assert_true(result is Err(TruncatedFile))
 }
+
+///|
+/// A file of version 1.4 with an unknown gap before the points and an extended
+/// record after them, to which two positions in the header point.
+fn file_with_everything() -> Array[Byte] raise {
+  let file = file(compressed=false)
+  let points = file.length() - 28 * 3
+  let out = file[:points].to_owned()
+  out.append([1, 2, 3])
+  put(out, 96, points + 3, 4)
+  out.append(file[points:].to_owned())
+  for field in [227, 235] {
+    put(out, field, out.length(), 4)
+  }
+  put(out, 243, 1, 4)
+  out.append(Array::makei(60 + 5, i => if i == 20 { b'\x05' } else { b'\x09' }))
+  out
+}
+
+///|
+test "conversion changes nothing but the points" {
+  let las = Bytes::from_array(file_with_everything())
+  for chunk_size in ([Fixed(2), Fixed(50000), Variable] : Array[@laz.ChunkSize]) {
+    let laz = @las.LasFile::parse(las).to_laz(chunk_size~)
+    let file = @las.LasFile::parse(laz)
+    assert_eq(file.points(), points)
+    // three bytes before the points, and the extended record at the new place
+    assert_eq(laz[file.offset - 3:file.offset], b"\x01\x02\x03"[:])
+    let tail = laz.length() - 65
+    for field in [227, 235] {
+      assert_eq(laz.unsafe_read_uint32_le(field), tail.reinterpret_as_uint())
+    }
+    assert_eq(laz[tail:], las[las.length() - 65:])
+    assert_eq(file.to_las(), las)
+    // converting to what it already is
+    assert_eq(file.to_laz(chunk_size~), laz)
+  }
+  assert_eq(@las.LasFile::parse(las).to_las(), las)
+}
+
+///|
+test "a lost chunk table" {
+  let las = Bytes::from_array(file_with_everything())
+  let laz = @las.LasFile::parse(las).to_laz().to_array()
+  let offset = parse(laz).offset
+  for i in 0..<8 {
+    laz[offset + i] = b'\xff'
+  }
+  // the header still tells where the extended record is
+  assert_eq(parse(laz).to_las(), las)
+}
+
+///|
+test "damaged files do not crash a conversion" {
+  let las = file_with_everything()
+  let laz = @las.LasFile::parse(Bytes::from_array(las)).to_laz().to_array()
+  let mut converted = 0
+  for file in [las, laz] {
+    let tries : Array[Array[Byte]] = []
+    for at in 0..<file.length() {
+      tries.push(file[:at].to_owned())
+      for value in ([0, 1, 0x7f, 0x80, 0xff] : Array[Byte]) {
+        let changed = file.copy()
+        changed[at] = value
+        tries.push(changed)
+      }
+    }
+    for damaged in tries {
+      let file = parse(damaged) catch { _ => continue }
+      try {
+        let _ = file.to_las()
+        let _ = file.to_laz()
+        converted += 1
+      } catch {
+        _ => ()
+      }
+    }
+  }
+  assert_true(converted > 1000)
+}
+
+///|
+test "formats that cannot be compressed" {
+  let las = file(compressed=false)
+  las[104] = 11
+  let result = Ok(parse(las).to_laz()) catch { error => Err(error) }
+  assert_true(result is Err(Compression(UnsupportedFormat(11))))
+  // less than the fields of the format need
+  las[104] = 3
+  let result = Ok(parse(las).to_laz()) catch { error => Err(error) }
+  assert_true(result is Err(Compression(InvalidRecordSize(_))))
+}
+
+///|
+test "messages" {
+  let errors : Array[@las.LasError] = [
+    NotLas,
+    TruncatedFile,
+    MissingLaszipRecord,
+    RecordSizeMismatch(header=20, laszip=28),
+    Compression(TooLarge),
+  ]
+  inspect(
+    errors.map(error => "\{error}").join("\n"),
+    content=(
+      #|this is not a LAS file
+      #|the file ends too early
+      #|the laszip record is missing
+      #|points have 20 bytes in the header but 28 in the laszip record
+      #|the points do not fit into one array
+    ),
+  )
+}

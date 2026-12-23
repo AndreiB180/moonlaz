@@ -4,6 +4,8 @@
 /// Only the parts of the header are interpreted that are needed to reach the points.
 /// The records are returned as they are; see the LAS specification for their fields.
 pub struct LasFile {
+  /// The second part of the version of the LAS format, 4 for 1.4.
+  minor_version : Int32
   /// Point format, 0 to 10 in the standard.
   format : Int32
   /// Bytes per point, including extra bytes.
@@ -12,6 +14,10 @@ pub struct LasFile {
   count : Int64
   /// Position of the point data.
   offset : Int32
+  /// What the integer coordinates x, y and z have to be multiplied by.
+  scale : (Double, Double, Double)
+  /// What has to be added after that.
+  origin : (Double, Double, Double)
   /// How the points are compressed, or `None` in LAS files.
   vlr : @laz.LazVlr?
   priv data : BytesView
@@ -56,7 +62,9 @@ pub fn LasFile::parse(data : BytesView) -> LasFile raise LasError {
   guard data.length() >= LEAST_HEADER else { raise TruncatedFile }
   let header_size = uint16(data, 94)
   let offset = uint32(data, 96)
-  guard header_size >= LEAST_HEADER && offset <= data.length().to_int64() else {
+  guard header_size >= LEAST_HEADER &&
+    header_size.to_int64() <= offset &&
+    offset <= data.length().to_int64() else {
     raise TruncatedFile
   }
   let code = data[104].to_int()
@@ -74,6 +82,7 @@ pub fn LasFile::parse(data : BytesView) -> LasFile raise LasError {
   } else {
     legacy_count
   }
+  guard count >= 0 else { raise TruncatedFile }
   let vlr = if compressed {
     let vlr = find_vlr(data, header_size, uint32(data, 100))
     guard vlr.record_size() == record_size else {
@@ -85,7 +94,21 @@ pub fn LasFile::parse(data : BytesView) -> LasFile raise LasError {
   }
   // compressors used to set the next bit, too
   let format = code & 0x3f
-  { format, record_size, count, offset: offset.to_int(), vlr, data, }
+  fn vector(at : Int32) {
+    (float64(data, at), float64(data, at + 8), float64(data, at + 16))
+  }
+
+  {
+    minor_version: data[25].to_int(),
+    format,
+    record_size,
+    count,
+    offset: offset.to_int(),
+    scale: vector(131),
+    origin: vector(155),
+    vlr,
+    data,
+  }
 }
 
 ///|
@@ -99,27 +122,54 @@ fn uint32(data : BytesView, at : Int32) -> Int64 {
 }
 
 ///|
+fn uint64(data : BytesView, at : Int32) -> UInt64 {
+  (uint32(data, at) | (uint32(data, at + 4) << 32)).reinterpret_as_uint64()
+}
+
+///|
+fn float64(data : BytesView, at : Int32) -> Double {
+  uint64(data, at).reinterpret_as_double()
+}
+
+///|
 /// Looks for the laszip record among `count` records from `start` on.
 fn find_vlr(
   data : BytesView,
   start : Int32,
   count : Int64,
 ) -> @laz.LazVlr raise LasError {
-  let mut at = start
-  for _ in 0L..<count {
-    guard at <= data.length() - RECORD_HEADER else { raise TruncatedFile }
-    let contents = at + RECORD_HEADER
-    let end = contents + uint16(data, at + 20)
-    if uint16(data, at + 18) == @laz.VLR_RECORD_ID &&
-      has_user_id(data[at + 2:at + 18]) {
-      guard end <= data.length() else { raise TruncatedFile }
-      return @laz.LazVlr::parse(data[contents:end]) catch {
+  for record in records(data, start, count) {
+    if is_laszip(record) {
+      return @laz.LazVlr::parse(record[RECORD_HEADER:]) catch {
         error => raise Compression(error)
       }
     }
-    at = end
   }
   raise MissingLaszipRecord
+}
+
+///|
+/// The variable length records with their headers.
+fn records(
+  data : BytesView,
+  start : Int32,
+  count : Int64,
+) -> Array[BytesView] raise LasError {
+  let records = []
+  let mut at = start
+  for _ in 0L..<count {
+    guard at <= data.length() - RECORD_HEADER else { raise TruncatedFile }
+    let end = at + RECORD_HEADER + uint16(data, at + 20)
+    guard end <= data.length() else { raise TruncatedFile }
+    records.push(data[at:end])
+    at = end
+  }
+  records
+}
+
+///|
+fn is_laszip(record : BytesView) -> Bool {
+  uint16(record, 18) == @laz.VLR_RECORD_ID && has_user_id(record[2:18])
 }
 
 ///|
@@ -150,7 +200,7 @@ pub fn LasFile::reader(
 ///|
 /// All point records, decompressed if necessary.
 pub fn LasFile::points(self : LasFile) -> Bytes raise LasError {
-  let size = self.count.max(0).min(0x7fffffff) * self.record_size.to_int64()
+  let size = self.count.min(0x7fffffff) * self.record_size.to_int64()
   guard size <= 0x7fffffff else { raise Compression(TooLarge) }
   guard self.reader() is Some(reader) else {
     guard size <= (self.data.length() - self.offset).to_int64() else {

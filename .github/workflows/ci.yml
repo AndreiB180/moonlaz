@@ -138,7 +138,56 @@ jobs:
           git diff --exit-code
       - name: Where the originals differ from each other
         run: python tools/compare_originals.py 1500 2
+      - name: Build LASzip
+        run: |
+          cd _build/LASzip/src
+          c++ -std=c++17 -O2 -w -I. -I../include/laszip -o ../../laszip_chunks \
+            ../../../tools/laszip_chunks.cpp laszip.cpp laswrite*.cpp arithmetic*.cpp \
+            integercompressor.cpp lasmessage.cpp mydefs.cpp
       - name: They read what this library writes in special cases
         run: |
           set -o pipefail
-          moon run --release cmd/special | python tools/check_special.py
+          moon run --release cmd/special | python tools/check_special.py _build/laszip_chunks
+      - name: Chunks of variable size and empty chunks, written by LASzip
+        run: |
+          for target in native wasm-gc js; do
+            python tools/check_files.py variable _build/laszip_chunks $target
+          done
+
+  files:
+    name: Examples and whole files, among them real ones
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - *python
+      - *references
+      - *install
+      - run: moon update
+      - name: Examples
+        run: |
+          set -o pipefail
+          for target in native wasm wasm-gc js; do
+            echo "== $target"
+            moon run --release --target $target examples/info | tee result.txt
+            grep -F "6416 points of format 6" result.txt
+            grep -F "class 2 (ground): 5887" result.txt
+            moon run --release --target $target examples/ground | tee result.txt
+            grep -F "read back the same: true" result.txt
+          done
+      - name: Files of all point formats, converted there and back
+        run: |
+          for target in native wasm wasm-gc js; do
+            python tools/check_files.py synthetic $target
+          done
+      # the downloads are kept, so that a run does not depend on two servers
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: _build/files/*.original.laz
+          key: real-files-${{ hashFiles('tools/check_files.py') }}
+          restore-keys: real-files-
+      - name: Real files with up to 1.7 million points
+        run: |
+          for target in native wasm wasm-gc js; do
+            python tools/check_files.py real $target
+          done
