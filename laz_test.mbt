@@ -69,6 +69,10 @@ test "the end is known" {
   inspect(message(() => reader.seek(-1)), content="there is no point -1")
   // a header that promises too much
   inspect(
+    message(() => @laz.decompress(vlr, packed, count=107374183) |> ignore),
+    content="the points do not fit into one array",
+  )
+  inspect(
     message(() => @laz.decompress(vlr, packed, count=2000000000) |> ignore),
     content="the points do not fit into one array",
   )
@@ -93,6 +97,23 @@ test "a reader recovers from errors by seeking" {
   inspect(message(() => reader.read(1) |> ignore), content=expected)
   reader.seek(5)
   assert_eq(reader.read(5), points[150:].to_owned())
+}
+
+///|
+/// Chunks of formats 6 to 10 say how many points they have.
+test "a chunk with fewer points than expected" {
+  let vlr = @laz.LazVlr::for_format(6, chunk_size=Fixed(5))
+  let packed = @laz.compress(vlr, Bytes::make(30 * 10, 0)).to_array()
+  assert_eq(packed[8 + 30], b'\x05')
+  packed[8 + 30] = b'\x03'
+  let reader = @laz.LazReader(vlr, Bytes::from_array(packed), count=10)
+  assert_eq(reader.read(3).length(), 90)
+  // the position is right, but the second chunk provides only five more points
+  assert_eq(reader.read(5).length(), 150)
+  inspect(
+    message(() => reader.read(1) |> ignore),
+    content="the compressed data ends at point 8",
+  )
 }
 
 ///|
