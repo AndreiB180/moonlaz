@@ -1,0 +1,7 @@
+import {
+  "AndreiB180/laz/conformance",
+  "moonbitlang/core/env",
+  "moonbitlang/core/string",
+}
+
+pkgtype(kind: "executable")
