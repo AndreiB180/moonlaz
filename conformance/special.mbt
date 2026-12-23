@@ -84,6 +84,11 @@ pub fn special_cases() -> Array[Special] {
       set(record, 22, (i % 2).to_uint64() << 63, 8)
     }),
   )
+  cases.push(
+    special("constant time NaN", 6, 6, (_, record) => {
+      set(record, 22, 0x7ff8000000000000, 8)
+    }),
+  )
   for format in ([9, 10] : Array[Int32]) {
     let wave = record_sizes[format] - 29
     cases.push(

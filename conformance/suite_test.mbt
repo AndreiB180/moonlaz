@@ -82,7 +82,8 @@ test "points on which the original programs disagree" {
   debug_inspect(
     (all.length(), @conformance.crc32(all)),
     content=(
-      #|(108766, 3735430104)
+      #|(108888, 1442027655)
+
 
     ),
   )
