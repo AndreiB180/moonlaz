@@ -1,0 +1,6 @@
+import {
+  "AndreiB180/laz/conformance" @suite,
+  "moonbitlang/core/encoding/hex",
+}
+
+pkgtype(kind: "executable")
