@@ -46,3 +46,18 @@ class Case:
             self.index, len(packed),
             zlib.crc32(self.vlr), zlib.crc32(packed), zlib.crc32(part),
         )
+
+
+def damage(index, packed):
+    """Compressed points with a few wrong bytes or without the end."""
+    r = Random(index ^ 0x40000000)
+    n = len(packed)
+    kind = r.below(4)
+    if kind == 0:
+        return packed[: r.below(n)]
+    start, end = [(0, 0), (0, n), (0, min(n, 100)), (max(0, n - 40), n)][kind]
+    out = bytearray(packed)
+    for _ in range(1 + r.below(3)):
+        at = start + r.below(end - start)
+        out[at] = r.below(256)
+    return bytes(out)

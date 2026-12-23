@@ -1,4 +1,11 @@
 import {
   "AndreiB180/laz",
   "AndreiB180/laz/fields",
+  "AndreiB180/laz/las",
+  "moonbitlang/core/encoding/base64",
 }
+
+import {
+  "AndreiB180/laz/conformance",
+  "AndreiB180/laz/las",
+} for "test"

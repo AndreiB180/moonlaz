@@ -159,3 +159,32 @@ pub fn Case::run(self : Case) -> Outcome raise {
     part: crc32(part),
   }
 }
+
+///|
+/// Compressed points with a few wrong bytes or without the end.
+fn damage(index : Int32, packed : Bytes) -> Bytes {
+  let r = Random(index ^ 0x40000000)
+  let n = packed.length()
+  let (start, end) = match r.below(4) {
+    0 => return packed[:r.below(n)].to_owned()
+    1 => (0, n)
+    2 => (0, n.min(100))
+    _ => ((n - 40).max(0), n)
+  }
+  let out = packed.to_array()
+  for _ in 0..<(1 + r.below(3)) {
+    let at = start + r.below(end - start)
+    out[at] = r.below(256).to_byte()
+  }
+  Bytes::from_array(out)
+}
+
+///|
+/// Decompresses damaged data. Returns a checksum of the points if nothing was
+/// noticed. What matters most is that this ends at all, and without a crash.
+pub fn Case::run_damaged(self : Case) -> UInt32 raise @laz.LazError {
+  let { offset, count, .. } = self
+  let packed = damage(self.index, self.compress())
+  let file = Bytes::make(offset, b'\x00') + packed
+  crc32(@laz.decompress(self.vlr(), file, count~, offset~))
+}
