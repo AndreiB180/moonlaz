@@ -22,14 +22,13 @@ def checksums():
     out = open(here / "checksums.mbt", "w")
     out.write(
         "///|\n/// Outcomes of cases with laz-rs, the first ones and those from"
-        " `long_cases` on.\n/// Made by `tools/make_references.py`.\n"
-        "let expected_outcomes : ReadOnlyArray[Outcome] = [\n"
+        " `LONG` on.\n/// Made by `tools/make_references.py`.\n"
+        "/// Index, size, and the checksums of an `Outcome`.\n"
+        "let expected_outcomes : ReadOnlyArray[(Int, Int, UInt, UInt, UInt)] = [\n"
     )
     for index in [*range(CASES), *range(LONG, LONG + LONG_CASES)]:
         _, size, vlr, packed, part = Case(index).line().split()
-        out.write(
-            f"  {{ index: {index}, size: {size}, vlr: 0x{vlr}, packed: 0x{packed}, part: 0x{part} }},\n"
-        )
+        out.write(f"  ({index}, {size}, 0x{vlr}, 0x{packed}, 0x{part}),\n")
     out.write("]\n")
 
 

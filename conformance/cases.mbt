@@ -128,8 +128,6 @@ pub fn Case::compress(self : Case) -> Bytes raise @laz.LazError {
 /// What two implementations have to agree on.
 #derive(Eq, Debug)
 pub(all) struct Outcome {
-  /// Number of the case.
-  index : Int32
   /// Number of compressed bytes.
   size : Int32
   /// Checksum of the laszip record.
@@ -169,7 +167,6 @@ pub fn Case::run(self : Case) -> Outcome raise {
   }
   let part = @laz.decompress(vlr, file, count~, offset~, fields~)
   {
-    index: self.index,
     size: packed.length(),
     vlr: crc32(vlr.to_bytes()),
     packed: crc32(packed),

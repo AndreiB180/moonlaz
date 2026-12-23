@@ -1,0 +1,94 @@
+// Generated file, DON'T EDIT IT
+package "AndreiB180/laz/conformance"
+
+import {
+  "AndreiB180/laz",
+  "AndreiB180/laz/fields",
+  "moonbitlang/core/debug",
+}
+
+// Values
+pub fn check_case(Int32) -> Unit raise
+
+pub fn crc32(BytesView) -> UInt32
+
+pub let fixtures : ReadOnlyArray[Fixture]
+
+pub fn format_of_case(Int32) -> Int32
+
+pub let known_cases : ReadOnlyArray[Int32]
+
+pub fn make_points(Random, Int32, Int32, Int32, Look) -> Bytes
+
+pub fn special_cases() -> Array[Special]
+
+// Errors
+
+// Types and methods
+pub struct Case {
+  index : Int32
+  format : Int32
+  version : Int32
+  look : Look
+  extra : Int32
+  count : Int32
+  chunk_size : @laz.ChunkSize
+  chunks : Array[Int32]
+  offset : Int32
+  fields : Array[@fields.Field]
+  points : Bytes
+}
+pub fn Case::Case(Int32) -> Self
+pub fn Case::compress(Self) -> Bytes raise @laz.LazError
+pub fn Case::run(Self) -> Outcome raise
+pub fn Case::run_damaged(Self) -> UInt32 raise @laz.LazError
+pub fn Case::vlr(Self) -> @laz.LazVlr raise @laz.LazError
+
+pub struct Fixture {
+  name : String
+  origin : Origin
+  points : UInt32?
+  text : String
+}
+pub fn Fixture::check(Self) -> Unit raise
+pub fn Fixture::data(Self) -> Bytes raise
+
+#derive(Eq, @debug.Debug)
+pub(all) enum Look {
+  Scan
+  Frozen
+  Noise
+  Flicker
+  Constant
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum Origin {
+  LazRs
+  LasZip
+  Generated
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct Outcome {
+  size : Int32
+  vlr : UInt32
+  packed : UInt32
+  part : UInt32
+}
+
+type Random
+pub fn Random::Random(Int32) -> Self
+
+pub struct Special {
+  name : String
+  format : Int32
+  version : Int32
+  extra : Int32
+  points : Bytes
+}
+pub fn Special::run(Self) -> (Bytes, Bytes) raise
+
+// Type aliases
+
+// Traits

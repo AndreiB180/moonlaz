@@ -83,8 +83,6 @@ test "points on which the original programs disagree" {
     (all.length(), @conformance.crc32(all)),
     content=(
       #|(108888, 1442027655)
-
-
     ),
   )
 }

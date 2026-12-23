@@ -162,3 +162,18 @@ pub fn LasFile::points(self : LasFile) -> Bytes raise LasError {
     error => raise Compression(error)
   }
 }
+
+///|
+/// A message in English.
+pub impl Show for LasError with fn output(self, logger) {
+  match self {
+    NotLas => logger.write_string("this is not a LAS file")
+    TruncatedFile => logger.write_string("the file ends too early")
+    MissingLaszipRecord => logger.write_string("the laszip record is missing")
+    RecordSizeMismatch(header~, laszip~) =>
+      logger.write_string(
+        "points have \{header} bytes in the header but \{laszip} in the laszip record",
+      )
+    Compression(error) => logger.write_string("\{error}")
+  }
+}

@@ -103,17 +103,20 @@ test "files that cannot be read" {
     // the number of points
     error(file => file[110] = 0x7f),
   ]
-  debug_inspect(errors, content=(
-    #|[
-    #|  Some(NotLas),
-    #|  Some(TruncatedFile),
-    #|  Some(TruncatedFile),
-    #|  Some(MissingLaszipRecord),
-    #|  Some(RecordSizeMismatch(header=29, laszip=28)),
-    #|  Some(Compression(Truncated(point=0))),
-    #|  Some(Compression(TooLarge)),
-    #|]
-  ))
+  debug_inspect(
+    errors,
+    content=(
+      #|[
+      #|  Some(NotLas),
+      #|  Some(TruncatedFile),
+      #|  Some(TruncatedFile),
+      #|  Some(MissingLaszipRecord),
+      #|  Some(RecordSizeMismatch(header=29, laszip=28)),
+      #|  Some(Compression(Truncated(point=0))),
+      #|  Some(Compression(TooLarge)),
+      #|]
+    ),
+  )
   let plain = file(compressed=false)
   plain.truncate(plain.length() - 1)
   let result = Ok(parse(plain).points()) catch { error => Err(error) }
