@@ -41,3 +41,31 @@ pub(all) suberror LazError {
   /// point with this index; earlier ones may be wrong, too.
   Damaged(point~ : Int64)
 }
+
+///|
+/// A message in English.
+pub impl Show for LazError with fn output(self, logger) {
+  let message = match self {
+    TruncatedVlr => "the laszip record ends too early"
+    UnsupportedCompressor(code) => "compressor \{code} is not supported"
+    UnsupportedCoder(code) => "entropy coder \{code} does not exist"
+    UnsupportedItem(code~, size~, version~) =>
+      "there is no item of type \{code} with \{size} bytes and version \{version}"
+    InvalidItems => "the items of the laszip record do not go together"
+    UnsupportedFormat(format) => "there is no point format \{format}"
+    UnsupportedVersion(format~, version~) =>
+      "point format \{format} cannot be compressed with version \{version}"
+    InvalidRecordSize(size) => "point records cannot have \{size} bytes"
+    InvalidChunkSize(size) => "chunks cannot have \{size} points"
+    PartialRecord(length~, record_size~) =>
+      "\{length} bytes are not a whole number of records of \{record_size} bytes"
+    FixedChunkSize => "a chunk of fixed size cannot be ended by hand"
+    Finished => "the writer is already finished"
+    TooLarge => "the points do not fit into one array"
+    MissingChunkTable => "the chunk table is missing or damaged"
+    PointOutOfRange(point) => "there is no point \{point}"
+    Truncated(point~) => "the compressed data ends at point \{point}"
+    Damaged(point~) => "the compressed data is damaged at point \{point}"
+  }
+  logger.write_string(message)
+}
