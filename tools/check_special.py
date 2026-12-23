@@ -21,6 +21,7 @@ def verdict(result, expected):
     return "yes" if result == expected else "NO"
 
 
+failed = False
 columns = "%-66s %11s %11s %11s %11s"
 print(columns % ("", "laz-rs", "", "LASzip", ""))
 print(columns % ("", "reads ours", "same bytes", "reads ours", "same bytes"))
@@ -37,6 +38,8 @@ while name := sys.stdin.readline().strip():
     cpp_bytes = attempt(lambda: split(compress_cpp(fmt, extra, points))[2])
     # LASzip cannot write version 1
     old = "version 1" in name
+    # laz-rs does not know the scheme of LASzip for version 1 of the extra bytes
+    failed |= cpp != points or (rs != points and not old)
     # does the original recover its own output?
     lossy = "" if old or attempt(lambda: decompress_rs(vlr, rs_bytes, n, base)) == points else " loses data"
     lossy_cpp = "" if old or attempt(
@@ -44,3 +47,4 @@ while name := sys.stdin.readline().strip():
     print(columns % (name, verdict(rs, points), verdict(rs_bytes, packed) , verdict(cpp, points),
                      "-" if old else verdict(cpp_bytes, packed)),
           ("| laz-rs" + lossy if lossy else "") + ("| LASzip" + lossy_cpp if lossy_cpp else ""))
+sys.exit("our points were not read back" if failed else 0)

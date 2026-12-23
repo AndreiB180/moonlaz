@@ -11,7 +11,6 @@ import zlib
 from cases import Case
 
 
-
 def verdict(index, points):
     right = "%08x" % zlib.crc32(Case(int(index)).points)
     return "correct" if points == right else "wrong"
@@ -39,3 +38,5 @@ for a, b in zip(open(sys.argv[1]), open(sys.argv[2]), strict=True):
               "chunks", c.chunk_size, c.chunks, a, b)
 for kind, n in sorted(count.items()):
     print("%6d  %s" % (n, kind))
+if any("DIFFERENT" in kind for kind in count):
+    sys.exit("both read points, but not the same")

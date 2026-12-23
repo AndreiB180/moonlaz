@@ -1,0 +1,144 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  # Read by the official installers. This is the compiler release, not the date
+  # version of the moon command.
+  MOONBIT_INSTALL_VERSION: 1.0.0-rc3+59b6157b9
+  # The originals: laz-rs and LASzip as Python packages, and laspy, which uses them.
+  REFERENCES: lazrs==0.9.0 laszip==0.3.0 laspy==2.7.0 numpy==2.5.5
+  # Their sources, for the test files and to build LASzip.
+  LAZRS_COMMIT: 122946816ccc6eeeb379b8831f80cd537c6ad4a3
+  LASZIP_COMMIT: 6d0e35b903f1207873a88cb2f47954e082b1778c
+
+jobs:
+  static:
+    name: Check, format, interface
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - &install
+        name: Install MoonBit
+        run: |
+          curl -fsSL https://cli.moonbitlang.com/install/unix.sh | bash
+          echo "$HOME/.moon/bin" >> "$GITHUB_PATH"
+      - run: moon version --all
+      - run: moon update
+      - run: moon check --deny-warn --target all
+      - run: moon fmt --check
+      - name: The committed interface files are current
+        run: |
+          moon info
+          git add --intent-to-add .
+          git diff --exit-code
+      - run: moon build --release --target all
+
+  test:
+    name: Test ${{ matrix.target }} on ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest]
+        target: [native, wasm, wasm-gc, js]
+        include:
+          - { os: macos-latest, target: native }
+          - { os: windows-latest, target: native }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Install MoonBit
+        if: runner.os != 'Windows'
+        run: |
+          curl -fsSL https://cli.moonbitlang.com/install/unix.sh | bash
+          echo "$HOME/.moon/bin" >> "$GITHUB_PATH"
+      - name: Install MoonBit
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          irm https://cli.moonbitlang.com/install/powershell.ps1 | iex
+          "$env:USERPROFILE\.moon\bin" | Out-File -FilePath $env:GITHUB_PATH -Append -Encoding utf8
+      - run: moon version --all
+      - run: moon update
+      - run: moon test --release --target ${{ matrix.target }}
+      - name: Known outcomes and files of the originals
+        shell: bash
+        run: |
+          set -o pipefail
+          moon run --release --target ${{ matrix.target }} cmd/conformance | tee result.txt
+          test "$(grep -c "point format .*: 110 of 110" result.txt)" = 11
+          grep -F "test data of laz-rs: 6 of 6" result.txt
+          grep -F "written by LASzip, formats 0 to 10: 11 of 11" result.txt
+          grep -F "broken files of LASzip: 5 of 5" result.txt
+
+  differential:
+    name: 13200 random cases against laz-rs
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - &python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
+      - &references
+        run: "pip install --only-binary :all: $REFERENCES"
+      - *install
+      - run: moon update
+      - name: Same bytes and points
+        run: |
+          mkdir -p _build
+          python tools/differential.py 13200 > _build/rs.txt
+          for target in native wasm wasm-gc js; do
+            echo "== $target"
+            moon run --release --target $target cmd/differential 13200 > _build/mbt.txt
+            test "$(wc -l < _build/mbt.txt)" -eq 13200
+            cmp _build/rs.txt _build/mbt.txt
+          done
+      - name: Damaged data
+        run: |
+          python tools/differential.py 13200 damaged > _build/rs.txt 2> /dev/null
+          for target in native wasm-gc js; do
+            echo "== $target"
+            moon run --release --target $target cmd/differential 13200 damaged > _build/mbt.txt
+            python tools/compare_damaged.py _build/rs.txt _build/mbt.txt
+          done
+
+  originals:
+    name: laz-rs, LASzip and this library
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { repository: laz-rs/laz-rs, ref: "${{ env.LAZRS_COMMIT }}", path: _build/laz-rs }
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { repository: LASzip/LASzip, ref: "${{ env.LASZIP_COMMIT }}", path: _build/LASzip }
+      - *python
+      - *references
+      - *install
+      - run: moon update
+      - name: The known outcomes are those of the originals
+        run: |
+          python tools/make_references.py _build/laz-rs _build/LASzip
+          moon fmt
+          git diff --exit-code
+      - name: Where the originals differ from each other
+        run: python tools/compare_originals.py 1500 2
+      - name: They read what this library writes in special cases
+        run: |
+          set -o pipefail
+          moon run --release cmd/special | python tools/check_special.py
