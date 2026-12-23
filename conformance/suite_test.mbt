@@ -70,3 +70,16 @@ test "every prefix of a file is handled" {
     }
   }
 }
+
+///|
+/// `tools/check_special.py` shows that LASzip reads all of these files.
+test "points on which the original programs disagree" {
+  let mut all = b""
+  for case in @conformance.special_cases() {
+    let (_, packed) = case.run()
+    all = all + packed
+  }
+  debug_inspect((all.length(), @conformance.crc32(all)), content=(
+    #|(108404, 1371055872)
+  ))
+}

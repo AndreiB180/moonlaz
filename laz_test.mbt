@@ -1,6 +1,6 @@
 ///|
 /// Points of format 0 with increasing x.
-fn line(count : Int) -> Bytes {
+fn line(count : Int32) -> Bytes {
   Bytes::makei(20 * count, i => {
     if i % 20 < 4 {
       ((i / 20) >> (8 * (i % 20))).to_byte()
@@ -98,14 +98,11 @@ test "a reader recovers from errors by seeking" {
 ///|
 test "fields that are not selected" {
   let vlr = @laz.LazVlr::for_format(6, extra_bytes=1)
-  let points = Bytes::makei(31 * 9, i => {
+  let points = Bytes::makei(
+    31 * 9,
     // z and the extra byte count points; the scanner channel stays at 0
-    if (i % 31) is (8 | 30) {
-      (i / 31).to_byte()
-    } else {
-      b'\x01'
-    }
-  })
+    i => if (i % 31) is (8 | 30) { (i / 31).to_byte() } else { b'\x01' },
+  )
   let packed = @laz.compress(vlr, points)
   let part = @laz.decompress(vlr, packed, count=9, fields=[ExtraBytes])
   debug_inspect(
@@ -122,7 +119,6 @@ test "fields that are not selected" {
       #|  (0, 7),
       #|  (0, 8),
       #|]
-
     ),
   )
 }
@@ -141,9 +137,7 @@ test "a missing chunk table" {
   inspect(message(() => reader.seek(0)), content=missing)
   let variable = @laz.LazVlr::for_format(0, chunk_size=Variable)
   inspect(
-    message(() => {
-      @laz.decompress(variable, packed[:at], count=9) |> ignore
-    }),
+    message(() => @laz.decompress(variable, packed[:at], count=9) |> ignore),
     content=missing,
   )
 }
@@ -184,19 +178,22 @@ test "wrong use" {
     message(() => @laz.LazVlr::for_format(0, chunk_size=Fixed(0)) |> ignore),
     message(() => @laz.LazVlr::parse(b"") |> ignore),
   ]
-  inspect(messages.join("\n"), content=(
-    #|3 bytes are not a whole number of records of 20 bytes
-    #|a chunk of fixed size cannot be ended by hand
-    #|the writer is already finished
-    #|the writer is already finished
-    #|there is no point format 11
-    #|point format 3 cannot be compressed with version 3
-    #|point format 6 cannot be compressed with version 2
-    #|point records cannot have 19 bytes
-    #|point records cannot have 65536 bytes
-    #|chunks cannot have 0 points
-    #|the laszip record ends too early
-  ))
+  inspect(
+    messages.join("\n"),
+    content=(
+      #|3 bytes are not a whole number of records of 20 bytes
+      #|a chunk of fixed size cannot be ended by hand
+      #|the writer is already finished
+      #|the writer is already finished
+      #|there is no point format 11
+      #|point format 3 cannot be compressed with version 3
+      #|point format 6 cannot be compressed with version 2
+      #|point records cannot have 19 bytes
+      #|point records cannot have 65536 bytes
+      #|chunks cannot have 0 points
+      #|the laszip record ends too early
+    ),
+  )
 }
 
 ///|
@@ -204,7 +201,9 @@ test "the laszip record" {
   let vlr = @laz.LazVlr::for_format(5, extra_bytes=2, chunk_size=Variable)
   let back = @laz.LazVlr::parse(vlr.to_bytes())
   assert_eq(back.record_size(), 65)
-  assert_true(back.compressor is PointwiseChunked && back.chunk_size is Variable)
+  assert_true(
+    back.compressor is PointwiseChunked && back.chunk_size is Variable,
+  )
   debug_inspect(
     back.items().map(item => (item.kind, item.version)),
     content=(

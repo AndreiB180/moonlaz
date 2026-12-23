@@ -6,6 +6,8 @@ import {
 }
 
 import {
+  "AndreiB180/laz",
   "AndreiB180/laz/conformance",
   "AndreiB180/laz/las",
+  "moonbitlang/core/bench",
 } for "test"

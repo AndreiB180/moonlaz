@@ -2,15 +2,15 @@
 /// Points for which laz-rs and LASzip do not agree, or do not work.
 pub struct Special {
   name : String
-  format : Int
-  version : Int
-  extra : Int
+  format : Int32
+  version : Int32
+  extra : Int32
   points : Bytes
 }
 
 ///|
 /// Position of the GPS time in formats 1 and 6.
-fn time_position(format : Int) -> Int {
+fn time_position(format : Int32) -> Int32 {
   if format < 6 {
     20
   } else {
@@ -23,9 +23,9 @@ fn time_position(format : Int) -> Int {
 /// that it is given.
 fn special(
   name : String,
-  format : Int,
-  count : Int,
-  edit : (Int, FixedArray[Byte]) -> Unit,
+  format : Int32,
+  count : Int32,
+  edit : (Int32, FixedArray[Byte]) -> Unit,
 ) -> Special {
   let out = []
   for i in 0..<count {
@@ -38,14 +38,23 @@ fn special(
   {
     name: "\{name}, format \{format}",
     format,
-    version: if format < 6 { 2 } else { 3 },
+    version: if format < 6 {
+      2
+    } else {
+      3
+    },
     extra: 0,
     points: Bytes::from_array(out),
   }
 }
 
 ///|
-fn set(record : FixedArray[Byte], at : Int, value : UInt64, bytes : Int) -> Unit {
+fn set(
+  record : FixedArray[Byte],
+  at : Int32,
+  value : UInt64,
+  bytes : Int32,
+) -> Unit {
   for i in 0..<bytes {
     record[at + i] = (value >> (8 * i)).to_byte()
   }
@@ -55,14 +64,14 @@ fn set(record : FixedArray[Byte], at : Int, value : UInt64, bytes : Int) -> Unit
 /// Points for which laz-rs and LASzip do not agree, or do not work.
 pub fn special_cases() -> Array[Special] {
   let cases = []
-  for format in ([7, 8, 10] : Array[Int]) {
+  for format in ([7, 8, 10] : Array[Int32]) {
     cases.push(
       special("constant color that is not gray", format, 40, (_, record) => {
         set(record, 30, 0x0003_0002_0001, 6)
       }),
     )
   }
-  for format in ([1, 6] : Array[Int]) {
+  for format in ([1, 6] : Array[Int32]) {
     cases.push(
       special("ratio of times just below one half", format, 6, (i, record) => {
         let times = [0UL, 16777215, 25165822, 41943037, 50331644, 67108859]
@@ -75,7 +84,7 @@ pub fn special_cases() -> Array[Special] {
       set(record, 22, (i % 2).to_uint64() << 63, 8)
     }),
   )
-  for format in ([9, 10] : Array[Int]) {
+  for format in ([9, 10] : Array[Int32]) {
     let wave = record_sizes[format] - 29
     cases.push(
       special("direction 0.0 and -0.0", format, 6, (i, record) => {
@@ -88,7 +97,7 @@ pub fn special_cases() -> Array[Special] {
       }),
     )
   }
-  for format in ([4, 5, 9, 10] : Array[Int]) {
+  for format in ([4, 5, 9, 10] : Array[Int32]) {
     let wave = record_sizes[format] - 29
     cases.push(
       special("wave packet of 4 GiB, next one 16 bytes before", format, 6, (
@@ -127,7 +136,7 @@ fn look_name(look : Look) -> String {
 
 ///|
 /// Where the points begin in the files that `tools/check_special.py` makes.
-fn Special::offset(self : Special, vlr : Bytes) -> Int {
+fn Special::offset(self : Special, vlr : Bytes) -> Int32 {
   let header = match self.format {
     0..<4 => 227
     4..<6 => 235
@@ -143,11 +152,7 @@ pub fn Special::run(self : Special) -> (Bytes, Bytes) raise {
   let { format, version, extra, points, .. } = self
   let vlr = @laz.LazVlr::for_format(format, extra_bytes=extra, version~)
   let record = vlr.to_bytes()
-  let packed = @laz.compress(
-    vlr,
-    points,
-    offset=self.offset(record).to_int64(),
-  )
+  let packed = @laz.compress(vlr, points, offset=self.offset(record).to_int64())
   let count = points.length() / vlr.record_size()
   if @laz.decompress(vlr, packed, count~) != points {
     fail("\{self.name}: decompressed points differ")
