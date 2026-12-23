@@ -1,0 +1,79 @@
+// Generated file, DON'T EDIT IT
+package "AndreiB180/laz/fields"
+
+import {
+  "AndreiB180/laz/coder",
+  "moonbitlang/core/debug",
+}
+
+// Values
+
+// Errors
+#derive(@debug.Debug)
+pub(all) suberror LayoutError {
+  UnsupportedItem(Item)
+  InvalidCombination
+}
+
+// Types and methods
+type ChunkDecoder
+pub fn ChunkDecoder::ChunkDecoder(Layout, BytesView, Int32, FixedArray[Byte], Int32, selects~ : (Field) -> Bool) -> Self
+pub fn ChunkDecoder::count(Self) -> UInt32?
+pub fn ChunkDecoder::end(Self) -> Int32
+pub fn ChunkDecoder::fault(Self) -> @coder.Fault?
+pub fn ChunkDecoder::read(Self, FixedArray[Byte], Int32) -> Unit
+
+type ChunkEncoder
+pub fn ChunkEncoder::ChunkEncoder(Layout, @coder.ByteSink, FixedArray[Byte], Int32) -> Self
+pub fn ChunkEncoder::count(Self) -> UInt32
+pub fn ChunkEncoder::finish(Self) -> Unit
+pub fn ChunkEncoder::write(Self, FixedArray[Byte], Int32) -> Unit
+
+#derive(Eq, @debug.Debug)
+pub(all) enum Field {
+  Z
+  Classification
+  Flags
+  Intensity
+  ScanAngle
+  UserData
+  PointSource
+  GpsTime
+  Rgb
+  Nir
+  WavePacket
+  ExtraBytes
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct Item {
+  kind : ItemKind
+  version : Int32
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum ItemKind {
+  Point10
+  GpsTime
+  Rgb12
+  WavePacket13
+  Byte(Int32)
+  Point14
+  Rgb14
+  RgbNir14
+  WavePacket14
+  Byte14(Int32)
+}
+pub fn ItemKind::code(Self) -> Int32
+pub fn ItemKind::from_code(Int32, size~ : Int32) -> Self?
+pub fn ItemKind::size(Self) -> Int32
+
+type Layout
+pub fn Layout::Layout(ArrayView[Item]) -> Self raise LayoutError
+pub fn Layout::is_layered(Self) -> Bool
+pub fn Layout::items(Self) -> ArrayView[Item]
+pub fn Layout::record_size(Self) -> Int32
+
+// Type aliases
+
+// Traits

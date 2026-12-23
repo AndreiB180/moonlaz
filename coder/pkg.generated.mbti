@@ -1,0 +1,77 @@
+// Generated file, DON'T EDIT IT
+package "AndreiB180/laz/coder"
+
+import {
+  "moonbitlang/core/debug",
+}
+
+// Values
+pub fn[C : Coder] code_word(C, UInt32) -> UInt32
+
+pub fn[C : Coder] code_word64(C, Int64) -> Int64
+
+pub fn join_words(UInt32, UInt32) -> Int64
+
+// Errors
+
+// Types and methods
+type BitModel
+pub fn BitModel::BitModel() -> Self
+
+type ByteSink
+pub fn ByteSink::ByteSink(capacity? : Int32) -> Self
+pub fn ByteSink::length(Self) -> Int32
+pub fn ByteSink::patch_int64(Self, Int32, Int64) -> Unit
+pub fn ByteSink::push(Self, Byte) -> Unit
+pub fn ByteSink::push_bytes(Self, FixedArray[Byte], Int32, Int32) -> Unit
+pub fn ByteSink::push_int64(Self, Int64) -> Unit
+pub fn ByteSink::push_sink(Self, Self) -> Unit
+pub fn ByteSink::push_uint16(Self, Int32) -> Unit
+pub fn ByteSink::push_uint32(Self, UInt32) -> Unit
+pub fn ByteSink::to_bytes(Self) -> Bytes
+
+type Decoder
+pub fn Decoder::Decoder(BytesView, Int32, FaultFlag) -> Self
+pub fn Decoder::empty(FaultFlag) -> Self
+pub fn Decoder::position(Self) -> Int32
+pub impl Coder for Decoder
+
+type Encoder
+pub fn Encoder::Encoder(ByteSink) -> Self
+pub fn Encoder::finish(Self) -> Unit
+pub fn Encoder::sink(Self) -> ByteSink
+pub impl Coder for Encoder
+
+#derive(Eq, @debug.Debug)
+pub(all) enum Fault {
+  Exhausted
+  Impossible
+}
+
+type FaultFlag
+pub fn FaultFlag::FaultFlag() -> Self
+pub fn FaultFlag::get(Self) -> Fault?
+pub fn FaultFlag::set(Self, Fault) -> Unit
+
+type IntegerCodec
+pub fn IntegerCodec::IntegerCodec(bits~ : Int32, contexts? : Int32, for_decoding~ : Bool) -> Self
+pub fn[C : Coder] IntegerCodec::code(Self, C, Int32, Int32, context? : Int32) -> Int32
+pub fn IntegerCodec::last_size(Self) -> Int32
+
+type SymbolModel
+pub fn SymbolModel::SymbolModel(Int32, for_decoding~ : Bool) -> Self
+
+type SymbolModels
+pub fn SymbolModels::SymbolModels(Int32, Int32, for_decoding~ : Bool) -> Self
+pub fn SymbolModels::at(Self, Int32) -> SymbolModel
+
+// Type aliases
+
+// Traits
+pub(open) trait Coder {
+  fn decodes() -> Bool
+  fn symbol(Self, SymbolModel, Int32) -> Int32
+  fn bit(Self, BitModel, Int32) -> Int32
+  fn bits(Self, Int32, UInt32) -> UInt32
+  fn reject(Self) -> Unit
+}

@@ -1,0 +1,38 @@
+// Generated file, DON'T EDIT IT
+package "AndreiB180/laz/las"
+
+import {
+  "AndreiB180/laz",
+  "AndreiB180/laz/fields",
+  "moonbitlang/core/debug",
+}
+
+// Values
+
+// Errors
+#derive(Eq, @debug.Debug)
+pub(all) suberror LasError {
+  NotLas
+  TruncatedFile
+  MissingLaszipRecord
+  RecordSizeMismatch(header~ : Int32, laszip~ : Int32)
+  Compression(@laz.LazError)
+}
+pub impl Show for LasError
+
+// Types and methods
+pub struct LasFile {
+  format : Int32
+  record_size : Int32
+  count : Int64
+  offset : Int32
+  vlr : @laz.LazVlr?
+  // private fields
+}
+pub fn LasFile::parse(BytesView) -> Self raise LasError
+pub fn LasFile::points(Self) -> Bytes raise LasError
+pub fn LasFile::reader(Self, fields? : Array[@fields.Field]) -> @laz.LazReader?
+
+// Type aliases
+
+// Traits

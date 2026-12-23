@@ -1,0 +1,87 @@
+// Generated file, DON'T EDIT IT
+package "AndreiB180/laz"
+
+import {
+  "AndreiB180/laz/fields",
+  "moonbitlang/core/debug",
+}
+
+// Values
+pub const VLR_RECORD_ID : Int32 = 22204
+
+pub const VLR_USER_ID : String = "laszip encoded"
+
+pub fn compress(LazVlr, BytesView, offset? : Int64) -> Bytes raise LazError
+
+pub fn decompress(LazVlr, BytesView, count~ : Int32, offset? : Int32, fields? : Array[@fields.Field]) -> Bytes raise LazError
+
+// Errors
+#derive(Eq, @debug.Debug)
+pub(all) suberror LazError {
+  TruncatedVlr
+  UnsupportedCompressor(Int32)
+  UnsupportedCoder(Int32)
+  UnsupportedItem(code~ : Int32, size~ : Int32, version~ : Int32)
+  InvalidItems
+  UnsupportedFormat(Int32)
+  UnsupportedVersion(format~ : Int32, version~ : Int32)
+  InvalidRecordSize(Int32)
+  InvalidChunkSize(UInt32)
+  PartialRecord(length~ : Int32, record_size~ : Int32)
+  FixedChunkSize
+  Finished
+  TooLarge
+  MissingChunkTable
+  PointOutOfRange(Int64)
+  Truncated(point~ : Int64)
+  Damaged(point~ : Int64)
+}
+pub impl Show for LazError
+
+// Types and methods
+#derive(Eq, @debug.Debug)
+pub struct ChunkEntry {
+  points : UInt32
+  bytes : UInt32
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum ChunkSize {
+  Fixed(UInt32)
+  Variable
+}
+
+#derive(Eq, @debug.Debug)
+pub enum Compressor {
+  Pointwise
+  PointwiseChunked
+  LayeredChunked
+}
+
+type LazReader
+pub fn LazReader::LazReader(LazVlr, BytesView, count~ : Int64, offset? : Int32, fields? : Array[@fields.Field]) -> Self
+pub fn LazReader::chunk_table(Self) -> ArrayView[ChunkEntry]?
+pub fn LazReader::read(Self, Int32) -> Bytes raise LazError
+pub fn LazReader::remaining(Self) -> Int64
+pub fn LazReader::seek(Self, Int64) -> Unit raise LazError
+
+pub struct LazVlr {
+  compressor : Compressor
+  chunk_size : ChunkSize
+  // private fields
+}
+pub fn LazVlr::for_format(Int32, extra_bytes? : Int32, chunk_size? : ChunkSize, version? : Int32) -> Self raise LazError
+pub fn LazVlr::items(Self) -> ArrayView[@fields.Item]
+pub fn LazVlr::parse(BytesView) -> Self raise LazError
+pub fn LazVlr::record_size(Self) -> Int32
+pub fn LazVlr::to_bytes(Self) -> Bytes
+
+type LazWriter
+pub fn LazWriter::LazWriter(LazVlr, offset? : Int64) -> Self raise LazError
+pub fn LazWriter::finish(Self) -> Bytes raise LazError
+pub fn LazWriter::finish_chunk(Self) -> Unit raise LazError
+pub fn LazWriter::write(Self, BytesView) -> Unit raise LazError
+
+// Type aliases
+
+// Traits

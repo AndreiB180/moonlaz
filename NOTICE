@@ -1,0 +1,14 @@
+LAZ for MoonBit
+
+This library is a translation of the algorithms of two programs, both under the
+Apache License, Version 2.0. It was restructured for MoonBit; no source file was
+taken over unchanged.
+
+laz-rs, https://github.com/laz-rs/laz-rs
+  Copyright (c) 2019 - 2023, Thomas Montaigu
+
+LASzip, https://github.com/LASzip/LASzip, of which laz-rs is a translation
+  Copyright (c) 2007 - 2022, Martin Isenburg, rapidlasso GmbH - fast tools to catch
+  reality
+
+conformance/fixtures.mbt contains test files of both programs.
