@@ -6,6 +6,9 @@ priv struct Tally {
 }
 
 ///|
+const DAMAGED_CASES : Int32 = 1100
+
+///|
 fn Tally::run(self : Tally, check : () -> Unit raise) -> Unit {
   self.total += 1
   try {
@@ -34,8 +37,10 @@ fn main {
   println("and points after seeking agree with laz-rs")
   for format in 0..<11 {
     section("  point format \{format}", tally => {
-      for index = format; index < @suite.known_cases; index = index + 11 {
-        tally.run(() => @suite.check_case(@suite.Case(index)))
+      for index in @suite.known_cases {
+        if @suite.format_of_case(index) == format {
+          tally.run(() => @suite.check_case(index))
+        }
       }
     })
   }
@@ -57,13 +62,13 @@ fn main {
     })
   }
   let mut noticed = 0
-  for index in 0..<@suite.known_cases {
+  for index in 0..<DAMAGED_CASES {
     try @suite.Case(index).run_damaged() |> ignore catch {
       _ => noticed += 1
     }
   }
   println(
-    "Damaged data: \{@suite.known_cases} cases without a crash, \{noticed} noticed",
+    "Damaged data: \{DAMAGED_CASES} cases without a crash, \{noticed} noticed",
   )
   if tallies.any(tally => tally.passed != tally.total) {
     println("FAILED")

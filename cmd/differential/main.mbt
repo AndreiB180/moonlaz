@@ -5,7 +5,7 @@ fn hex(value : UInt32) -> String {
 
 ///|
 fn whole(case : @conformance.Case) -> String {
-  let { size, vlr, packed, part, } = case.run() catch {
+  let { size, vlr, packed, part, .. } = case.run() catch {
     error => return "\{error}"
   }
   "\{size} \{hex(vlr)} \{hex(packed)} \{hex(part)}"

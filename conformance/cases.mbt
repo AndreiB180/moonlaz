@@ -36,15 +36,29 @@ let all_fields : ReadOnlyArray[@fields.Field] = [
 let looks : ReadOnlyArray[Look] = [Scan, Frozen, Noise, Flicker, Constant]
 
 ///|
+/// Cases from this one on have many points.
+const LONG : Int32 = 100000
+
+///|
+const LONG_COUNT : Int32 = 20000
+
+///|
+/// The point format of the case with the given number.
+pub fn format_of_case(index : Int32) -> Int32 {
+  index % 11
+}
+
+///|
 /// The case with the given number.
 pub fn Case::Case(index : Int32) -> Case {
   let r = Random(index)
-  let format = index % 11
+  let format = format_of_case(index)
   let version = (if format < 6 { 1 } else { 3 }) + index / 11 % 2
   let look = looks[index / 22 % 5]
   // laz-rs and LASzip disagree about extra bytes in version 1
   let extra = if version == 1 { 0 } else { r.pick([0, 0, 0, 1, 2, 3, 7, 16]) }
   let count = r.pick([0, 1, 2, 3, 10, 50, 100, 100, 250, 250, 600])
+  let count = if index >= LONG { LONG_COUNT } else { count }
   let chunks = []
   let chunk_size : @laz.ChunkSize = match r.below(4) {
     0 => Fixed(50000)
@@ -114,6 +128,8 @@ pub fn Case::compress(self : Case) -> Bytes raise @laz.LazError {
 /// What two implementations have to agree on.
 #derive(Eq, Debug)
 pub(all) struct Outcome {
+  /// Number of the case.
+  index : Int32
   /// Number of compressed bytes.
   size : Int32
   /// Checksum of the laszip record.
@@ -153,6 +169,7 @@ pub fn Case::run(self : Case) -> Outcome raise {
   }
   let part = @laz.decompress(vlr, file, count~, offset~, fields~)
   {
+    index: self.index,
     size: packed.length(),
     vlr: crc32(vlr.to_bytes()),
     packed: crc32(packed),

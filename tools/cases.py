@@ -6,6 +6,11 @@ from points import *
 from reference import *
 
 
+# cases from here on have many points
+LONG = 100000
+LONG_COUNT = 20000
+
+
 class Case:
     def __init__(self, index):
         r = Random(index)
@@ -16,6 +21,8 @@ class Case:
         # laz-rs and LASzip disagree about extra bytes in version 1
         self.extra = 0 if self.version == 1 else r.pick([0, 0, 0, 1, 2, 3, 7, 16])
         n = self.count = r.pick([0, 1, 2, 3, 10, 50, 100, 100, 250, 250, 600])
+        if index >= LONG:
+            n = self.count = LONG_COUNT
         self.chunk_size, self.chunks = 50000, None
         kind = r.below(4)
         if kind == 1:

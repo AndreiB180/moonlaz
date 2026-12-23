@@ -8,11 +8,12 @@ import pathlib
 import sys
 import zlib
 
-from cases import Case
+from cases import LONG, Case
 from points import *
 from reference import *
 
 CASES = 1100
+LONG_CASES = 110
 here = pathlib.Path(__file__).parent.parent / "conformance"
 laz_rs, laszip_ = map(pathlib.Path, sys.argv[1:])
 
@@ -20,14 +21,14 @@ laz_rs, laszip_ = map(pathlib.Path, sys.argv[1:])
 def checksums():
     out = open(here / "checksums.mbt", "w")
     out.write(
-        "///|\n/// Outcomes of the first cases with laz-rs. Made by"
-        " `tools/make_references.py`.\n"
+        "///|\n/// Outcomes of cases with laz-rs, the first ones and those from"
+        " `long_cases` on.\n/// Made by `tools/make_references.py`.\n"
         "let expected_outcomes : ReadOnlyArray[Outcome] = [\n"
     )
-    for index in range(CASES):
+    for index in [*range(CASES), *range(LONG, LONG + LONG_CASES)]:
         _, size, vlr, packed, part = Case(index).line().split()
         out.write(
-            f"  {{ size: {size}, vlr: 0x{vlr}, packed: 0x{packed}, part: 0x{part} }},\n"
+            f"  {{ index: {index}, size: {size}, vlr: 0x{vlr}, packed: 0x{packed}, part: 0x{part} }},\n"
         )
     out.write("]\n")
 

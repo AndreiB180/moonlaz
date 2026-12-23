@@ -1,19 +1,25 @@
 ///|
-/// The number of cases whose outcome with laz-rs is known.
-pub let known_cases : Int32 = expected_outcomes.length()
+/// The numbers of the cases whose outcome with laz-rs is known. Those with many
+/// points come last.
+pub let known_cases : ReadOnlyArray[Int32] = ReadOnlyArray::from_array(
+  expected_outcomes.iter().map(outcome => outcome.index).collect(),
+)
 
 ///|
-/// Runs a case with a known outcome. Fails unless laz-rs has the same outcome.
-pub fn check_case(case : Case) -> Unit raise {
-  let outcome = case.run()
-  let expected = expected_outcomes[case.index]
+/// Runs one of the known cases. Fails unless laz-rs has the same outcome.
+pub fn check_case(index : Int32) -> Unit raise {
+  guard expected_outcomes.iter().find_first(outcome => outcome.index == index)
+    is Some(expected) else {
+    fail("case \{index}: unknown")
+  }
+  let outcome = Case(index).run()
   if outcome.vlr != expected.vlr {
-    fail("case \{case.index}: the laszip record differs")
+    fail("case \{index}: the laszip record differs")
   }
   if outcome.size != expected.size || outcome.packed != expected.packed {
-    fail("case \{case.index}: compressed bytes differ")
+    fail("case \{index}: compressed bytes differ")
   }
   if outcome.part != expected.part {
-    fail("case \{case.index}: a selection of the fields differs")
+    fail("case \{index}: a selection of the fields differs")
   }
 }

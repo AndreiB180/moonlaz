@@ -1,7 +1,7 @@
 ///|
 test "cases with a known outcome" {
-  for index in 0..<@conformance.known_cases {
-    @conformance.check_case(@conformance.Case(index))
+  for index in @conformance.known_cases {
+    @conformance.check_case(index)
   }
 }
 
@@ -79,7 +79,11 @@ test "points on which the original programs disagree" {
     let (_, packed) = case.run()
     all = all + packed
   }
-  debug_inspect((all.length(), @conformance.crc32(all)), content=(
-    #|(108404, 1371055872)
-  ))
+  debug_inspect(
+    (all.length(), @conformance.crc32(all)),
+    content=(
+      #|(108766, 3735430104)
+
+    ),
+  )
 }

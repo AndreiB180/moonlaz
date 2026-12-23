@@ -96,6 +96,11 @@ pub fn special_cases() -> Array[Special] {
         set(record, wave + 25, 0x7fc00000, 4)
       }),
     )
+    cases.push(
+      special("constant location NaN", format, 6, (_, record) => {
+        set(record, wave + 13, 0xffc00001, 4)
+      }),
+    )
   }
   for format in ([4, 5, 9, 10] : Array[Int32]) {
     let wave = record_sizes[format] - 29

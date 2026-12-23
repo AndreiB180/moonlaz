@@ -159,6 +159,25 @@ test "the position of the chunk table at the end" {
 }
 
 ///|
+/// Any position that is not behind the start means that it is given at the end.
+test "a position of the chunk table before the points" {
+  let vlr = @laz.LazVlr::for_format(0, chunk_size=Fixed(4))
+  let points = line(9)
+  for position in 0..<17 {
+    let file = Array::make(16, b'\xff')
+    file.append(@laz.compress(vlr, points, offset=16).to_array())
+    file.append(file[16:24].to_owned())
+    for i in 0..<8 {
+      file[16 + i] = if i == 0 { position.to_byte() } else { 0 }
+    }
+    let file = Bytes::from_array(file)
+    let reader = @laz.LazReader(vlr, file, count=9, offset=16)
+    reader.seek(7)
+    assert_eq(reader.read(2), points[140:].to_owned())
+  }
+}
+
+///|
 test "wrong use" {
   let vlr = @laz.LazVlr::for_format(0)
   let writer = @laz.LazWriter(vlr)
