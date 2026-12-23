@@ -19,7 +19,6 @@ import sys
 import urllib.request
 
 import laspy
-import numpy
 
 from cases import Case
 from points import *
@@ -132,7 +131,7 @@ def synthetic_file(fmt, extra, count):
     gap = b"not a record"
     waveform = fmt in (4, 5, 9, 10)
     start = offset + len(before) + len(gap) + len(points)
-    after = b""
+    after = b"not a record either"
     if waveform or fmt >= 6:
         user, number = (b"LASF_Spec", 65535) if waveform else (b"somebody", 2)
         after = file_record(user, number, bytes(range(200)), True)
@@ -176,7 +175,7 @@ def real(target):
         assert as_laspy(las) == as_laspy(laz), "laspy reads something else"
         there_and_back(target, [name])
         again = split((FOLDER / (name + ".laz")).read_bytes())[2]
-        same = "" if again != body else ", the original file again"
+        same = "" if again != body else ", the compressed points of the original file"
         print(f"{name}, {target}: {count} points of format {fmt}, all the same, "
               f"{len(las)} -> {len(again)} bytes{same}")
 

@@ -300,3 +300,21 @@ test "large files" {
     assert_true(reader.read(5)[:] == points[size * 110000:size * 110005])
   }
 }
+
+///|
+test "where the points end" {
+  let vlr = @laz.LazVlr::for_format(0)
+  let packed = @laz.compress(vlr, line(3))
+  let data = packed + b"something else"
+  let reader = @laz.LazReader(vlr, data, count=3)
+  assert_eq(reader.end(), Some(packed.length()))
+  // without a chunk table nobody knows
+  let reader = @laz.LazReader(vlr, data[:packed.length() - 1], count=3)
+  assert_eq(reader.end(), None)
+  // the obsolete kind of file has none
+  let record = vlr.to_bytes().to_array()
+  record[0] = 1
+  let vlr = @laz.LazVlr::parse(Bytes::from_array(record))
+  assert_eq(@laz.LazReader(vlr, data, count=0, offset=2).end(), Some(2))
+  assert_eq(@laz.LazReader(vlr, data, count=3).end(), None)
+}

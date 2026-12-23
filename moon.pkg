@@ -2,3 +2,8 @@ import {
   "AndreiB180/laz/coder",
   "AndreiB180/laz/fields",
 }
+
+import {
+  "AndreiB180/laz",
+  "AndreiB180/laz/las",
+} for "test"

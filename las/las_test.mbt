@@ -148,6 +148,7 @@ test "conversion changes nothing but the points" {
     let laz = @las.LasFile::parse(las).to_laz(chunk_size~)
     let file = @las.LasFile::parse(laz)
     assert_eq(file.points(), points)
+    assert_true(file.vlr is Some(vlr) && vlr.chunk_size == chunk_size)
     // three bytes before the points, and the extended record at the new place
     assert_eq(laz[file.offset - 3:file.offset], b"\x01\x02\x03"[:])
     let tail = laz.length() - 65
@@ -163,6 +164,57 @@ test "conversion changes nothing but the points" {
 }
 
 ///|
+/// Nothing but the chunk table tells where the points end.
+test "bytes after the points that the header does not mention" {
+  for tail in ([[], [7], [1, 2, 3, 4, 5, 6, 7, 8, 9]] : Array[Array[Byte]]) {
+    let las = file(compressed=false)
+    las.append(tail)
+    let las = Bytes::from_array(las)
+    let laz = @las.LasFile::parse(las).to_laz()
+    assert_eq(laz[laz.length() - tail.length():], Bytes::from_array(tail)[:])
+    assert_eq(@las.LasFile::parse(laz).to_las(), las)
+  }
+}
+
+///|
+test "a file without records and points" {
+  let las = Array::make(227, b'\x00')
+  for i, byte in b"LASF" {
+    las[i] = byte
+  }
+  las[25] = 2
+  las[94] = 227
+  las[96] = 227
+  las[105] = 20
+  las.append([1, 2, 3])
+  let laz = parse(las).to_laz()
+  assert_eq(@las.LasFile::parse(laz).to_las(), Bytes::from_array(las))
+  // a header that would reach into the points
+  las[94] = 228
+  let result = Ok(parse(las)) catch { error => Err(error) }
+  assert_true(result is Err(TruncatedFile))
+}
+
+///|
+test "scale, origin and version" {
+  let file = file(compressed=false)
+  for i, value in ([0.25, 0.5, 2.0, -1.0, 100.0, 1.0e6] : Array[Double]) {
+    let bits = value.reinterpret_as_uint64()
+    for k in 0..<8 {
+      file[131 + 8 * i + k] = (bits >> (8 * k)).to_byte()
+    }
+  }
+  let { scale, origin, minor_version, .. } = parse(file)
+  assert_eq(scale, (0.25, 0.5, 2.0))
+  assert_eq(origin, (-1.0, 100.0, 1.0e6))
+  assert_eq(minor_version, 4)
+  // a number of points that is negative as a signed integer
+  file[254] = b'\xff'
+  let result = Ok(parse(file)) catch { error => Err(error) }
+  assert_true(result is Err(TruncatedFile))
+}
+
+///|
 test "a lost chunk table" {
   let las = Bytes::from_array(file_with_everything())
   let laz = @las.LasFile::parse(las).to_laz().to_array()
@@ -172,6 +224,11 @@ test "a lost chunk table" {
   }
   // the header still tells where the extended record is
   assert_eq(parse(laz).to_las(), las)
+  // a position before the points does not count
+  put(laz, 227, 1, 4)
+  let expected = las.to_array()
+  put(expected, 227, 1, 4)
+  assert_eq(parse(laz).to_las(), Bytes::from_array(expected))
 }
 
 ///|

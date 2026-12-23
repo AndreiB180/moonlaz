@@ -106,3 +106,20 @@ test "original files as LAS and back" {
     }
   }
 }
+
+///|
+/// In the obsolete kind of file, only decoding shows where the points end.
+test "bytes after points without chunks" {
+  let mut found = 0
+  for fixture in @conformance.fixtures {
+    guard fixture.points is Some(_) else { continue }
+    let data = fixture.data()
+    let file = @las.LasFile::parse(data)
+    guard file.vlr is Some(vlr) && vlr.compressor is Pointwise else { continue }
+    found += 1
+    let las = file.to_las()
+    let longer = @las.LasFile::parse(data + b"something else").to_las()
+    assert_eq(longer, las + b"something else")
+  }
+  assert_eq(found, 1)
+}

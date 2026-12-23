@@ -8,6 +8,10 @@
 - 和 laz-rs 对照 13200 组随机数据：压出的字节、laszip 记录、解出的点、只解部分字段的结果，全部相同。native、wasm-gc、js 三个后端都跑过，三家输出也逐字节相同。
 - 存在仓库里的对照：1210 组校验值（其中 110 组各 2 万个点）、laz-rs 自带的 6 个文件、LASzip 写的 11 个文件，都通过；LASzip 自带的 5 个坏文件都被拒绝。
 - 弄坏的数据 13200 组，没有一次崩溃或死循环。
+- 三个真实文件，共约 293 万点：解出的点和 laz-rs、LASzip 相同，重新压出的字节和 laz-rs 相同。其中两个（分别由 LAStools 和 TerraScan 写的）连原文件里的压缩数据都逐字节对上了。
+- 整个文件在 LAS 和 LAZ 之间转换：66 个各种格式的文件和 3 个真实文件，来回一趟和原文件逐字节相同；压出的 LAZ 用 LASzip、laz-rs、laspy 都能正确读回。
+- LASzip 的 C++ 源码写的可变块文件 1430 个，全部读对。
+- 以上对照除了“故意改坏”，都在持续集成里自动跑。
 - 工具链：moon 0.1.20261218，moonc v1.0.0-rc3。
 - 对照的原版：laz-rs 0.14.0 源码（提交 1229468）和 LASzip 源码（提交 6d0e35b）用来读；实际运行的是它们的 Python 包 lazrs 0.9.0 和 laszip 0.3.0（内含 LASzip 3.5.0）。
 
@@ -25,9 +29,11 @@
 | 6. 波形包有 2 GB 以上，下一包的位置正好倒退到对得上的地方 | 位置解错 | 位置解错 | 正确 |
 | 7. 格式 4、5 的波形项版本号 | 默认写 2 | 拒收 2 | 写 1，两种都能读 |
 | 8. 第 1 版的额外字节 | 用了第 2 版的算法 | 有自己的算法 | 同 LASzip |
-| 9. 可变块里的空块（旧格式） | 自己写的自己读不了 | 没试 | 不写空块，读到就跳过 |
+| 9. 可变块里的空块（旧格式） | 自己写的自己读不了 | 空块在开头或中间时，多数自己写的自己读不了；在末尾没问题 | 不写空块，读到就跳过 |
 
-取舍的规矩：和 laz-rs 逐字节相同，除非它会丢数据，或者 LASzip 读不了。`cmd/special` 加 `tools/check_special.py` 验证过：1 到 6 和第 8 条里我们压出的文件，LASzip 全部能正确解开；laz-rs 除了第 8 条也都能。
+取舍的规矩：和 laz-rs 逐字节相同，除非它会丢数据，或者 LASzip 读不了。第 8 条在第二轮用 LASzip 的 C++ 源码核过：第 1 版额外字节，我们压出的和 LASzip 逐字节相同。
+
+`cmd/special` 加 `tools/check_special.py` 验证过：1 到 6 和第 8 条里我们压出的文件，LASzip 全部能正确解开；laz-rs 除了第 8 条也都能。
 
 第 3、5、6 条在真实数据里几乎不会碰到，但确实是无损格式丢了数据。没有上报。
 
@@ -50,6 +56,12 @@
   - 没抓到的那处是把块数上限放宽 5 个，只影响内存保护，结果不变。
 - 有一处改坏后编码器会死循环，内存涨到 2 GB。正确的代码不会，因为每个符号的概率至少占一格。以后做这种检查要限制时间和内存。
 - 准备对照脚本时我自己写错过一处：零个点的旧格式文件，点数从错误的位置读。
+- 第二轮（整个文件的转换、例子、真实文件）：
+  - 真实文件、转换、可变块这几项对照，没有抓到库本身的错误。
+  - 抓到的是我写的对照程序的错。用 LASzip 源码写可变块文件时，我把格式 6 到 10 的点按文件里的样子直接交给它，而它在内存里要的是另一种排法。结果我们和 LASzip 自己都读不了这些文件，才发现是写的那头错了。改成用它自己的读取代码转一遍就好了。
+  - 还有两处是我对 laspy 的预期错了：零个点的文件它会留着 laszip 记录，COPC 的记录它不能还原成字节。
+  - 写转换时自己复查代码，补上了两处坏文件会出问题的地方：文件头长度超过点的位置，点数按有符号数看是负的。第一版测试没有覆盖这两处。
+  - 又故意改坏 17 处，第一次跑漏了 9 处，说明转换的测试一开始写得太松。补了测试后 17 处全部抓到。两轮合计 81 处，抓到 80 处。
 - 编译器有一个毛病：`guard (if a { x is (3 | 4) } else { x is (1 | 2) }) else { … }` 这种写法，native 后端生成的 C 代码里标签重复，编译不过。换成“与、或”的写法就好了。没有上报。
 
 ## 弄坏的数据，和 laz-rs 比
@@ -70,7 +82,7 @@
 
 ## 各后端差别
 
-- native、wasm、wasm-gc、js：测试 24 条全过。随机对照和坏数据在 native、wasm-gc、js 上跑过，输出完全相同；wasm 只跑了测试。没有发现差别。
+- native、wasm、wasm-gc、js：单元测试、随机对照、文件转换、三个真实文件都跑过，结果相同。坏数据和可变块文件跑了 native、wasm-gc、js。没有发现差别。
 - 5 万个点压缩和解压的时间，单位毫秒，取几次里的最小值。机器上同时有别的任务，只看量级。laz-rs 是从 Python 调的。
 
 | 格式 | laz-rs 压/解 | native 压/解 | wasm-gc 压/解 | js 压/解 |
@@ -90,14 +102,13 @@
 
 ## 还剩什么
 
-- 没有拿真实的大文件试过。laz-rs 自带的几个文件最大 1 万多个点，其余是造的数据。
-- 对照的是 laz-rs 的 Python 包，不是自己编译的源码；本机没有装 Rust。
-- LASzip 写的可变块文件没有试，LASzip 的 Python 包写不出来。
+- 对照的是 laz-rs 的 Python 包，不是自己编译的源码。LASzip 两种都用了。
+- 真实文件只有三个，格式 6 和 8；带波形的真实文件没有找。
 - 整个文件要先读进内存，单个文件不能超过 2 GB，写出的也一样。
-- 不能写 LAS 文件头，也没有和 moonlas 接起来的例子。
+- 不能新建 LAS 文件头，也不能改点，这些可以交给 moonlas，`examples/ground` 就是这样接的。moonlas 默认最多读 64 MB、100 万点，更大的要自己放宽。
+- COPC 文件能读，转换后里面的索引记录会失效，不再是 COPC 文件。
 - 多线程没有移植。
-- 持续集成没有写。
-- `moon.mod` 里的仓库地址是照着前一个项目猜的，发布前要定。
+- 还没有发布到 mooncakes。
 
 ## 重跑
 
@@ -105,4 +116,9 @@
     moon run --release cmd/conformance
     moon run --release cmd/differential 13200           # 和 tools/differential.py 的输出比
     moon run --release cmd/differential 13200 damaged   # 用 tools/compare_damaged.py 比
-    moon run --release cmd/special                      # 接到 tools/check_special.py 后面
+    python tools/check_files.py synthetic               # 各种格式的整个文件
+    python tools/check_files.py real                    # 下载三个真实文件，约 13 MB
+    python tools/check_files.py variable _build/laszip_chunks
+    moon run --release cmd/special | python tools/check_special.py _build/laszip_chunks
+
+`laszip_chunks` 怎么编译，见 `tools/laszip_chunks.cpp` 开头。整套步骤也可以照着 `.github/workflows/ci.yml` 看。
