@@ -1,0 +1,64 @@
+name: Viewer
+
+# Builds the page, uses it in a browser and publishes it from the main branch.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: viewer-${{ github.ref }}
+  # publishing is not interrupted
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
+env:
+  # The compiler of ci.yml.
+  MOONBIT_INSTALL_VERSION: 1.0.0-rc3+59b6157b9
+
+jobs:
+  page:
+    name: Build the page and use it in a browser
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
+      - name: Install MoonBit
+        run: |
+          curl -fsSL https://cli.moonbitlang.com/install/unix.sh | bash
+          echo "$HOME/.moon/bin" >> "$GITHUB_PATH"
+      - name: Install Chromium
+        run: |
+          pip install --only-binary :all: playwright==1.66.1 pillow==13.0.0
+          playwright install --with-deps --only-shell chromium
+      - run: moon version --all
+      - run: moon update
+      - run: python viewer/build.py
+      - run: python viewer/check.py
+      - if: github.ref == 'refs/heads/main'
+        uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
+        with:
+          path: _build/viewer
+
+  publish:
+    name: Publish the page
+    needs: page
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
