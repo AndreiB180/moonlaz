@@ -1,0 +1,9 @@
+import {
+  "AndreiB180/laz-viewer/cloud",
+}
+
+import {
+  "AndreiB180/laz-viewer/cloud",
+  "AndreiB180/laz-viewer/text",
+  "moonbitlang/core/json",
+} for "test"

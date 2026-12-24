@@ -1,0 +1,15 @@
+import {
+  "AndreiB180/laz-viewer/camera",
+  "AndreiB180/laz-viewer/cloud",
+  "AndreiB180/laz-viewer/text",
+  "moonbitlang/core/json",
+}
+
+import {
+  "AndreiB180/laz/conformance",
+  "AndreiB180/laz-viewer/app",
+} for "test"
+
+supported_targets = "js"
+
+pkgtype(kind: "foreign_library")

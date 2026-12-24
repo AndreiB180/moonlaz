@@ -1,0 +1,10 @@
+import {
+  "AndreiB180/laz",
+  "AndreiB180/laz/las",
+}
+
+import {
+  "AndreiB180/laz/conformance",
+  "AndreiB180/laz/las",
+  "moonbitlang/core/json",
+} for "test"

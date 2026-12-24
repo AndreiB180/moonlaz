@@ -6,4 +6,5 @@ target/
 __pycache__/
 # not part of the published package
 /examples/
+/viewer/
 /moon.work

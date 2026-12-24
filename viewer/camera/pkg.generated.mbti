@@ -1,0 +1,57 @@
+// Generated file, DON'T EDIT IT
+package "AndreiB180/laz-viewer/camera"
+
+import {
+  "moonbitlang/core/debug",
+}
+
+// Values
+
+// Errors
+
+// Types and methods
+pub struct Camera {
+  half : Vector
+  mut width : Double
+  mut height : Double
+  mut heading : Double
+  mut elevation : Double
+  mut target : Vector
+  mut distance : Double
+  // private fields
+}
+pub fn Camera::Camera(Vector, width~ : Double, height~ : Double) -> Self
+pub fn Camera::focal_length(Self) -> Double
+pub fn Camera::matrix(Self) -> FixedArray[Double]
+pub fn Camera::point_size(Self, Int32) -> Double
+pub fn Camera::project(Self, Vector) -> (Double, Double)?
+pub fn Camera::resize(Self, Double, Double) -> Unit
+pub fn Camera::shift(Self, (Double, Double), (Double, Double)) -> Unit
+pub fn Camera::turn(Self, Double, Double) -> Unit
+pub fn Camera::zoom(Self, Double, (Double, Double)) -> Unit
+
+pub struct Gesture {
+  camera : Camera
+  // private fields
+}
+pub fn Gesture::Gesture(Camera) -> Self
+pub fn Gesture::move_to(Self, Int32, (Double, Double)) -> Bool
+pub fn Gesture::press(Self, Int32, (Double, Double), shifts~ : Bool) -> Unit
+pub fn Gesture::release(Self, Int32) -> Unit
+pub fn Gesture::scroll(Self, (Double, Double), Double) -> Unit
+
+#derive(Eq, @debug.Debug)
+pub(all) struct Vector {
+  x : Double
+  y : Double
+  z : Double
+}
+pub fn Vector::dot(Self, Self) -> Double
+pub fn Vector::length(Self) -> Double
+pub fn Vector::times(Self, Double) -> Self
+pub impl Add for Vector
+pub impl Sub for Vector
+
+// Type aliases
+
+// Traits

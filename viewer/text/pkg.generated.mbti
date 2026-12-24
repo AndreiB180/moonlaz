@@ -1,0 +1,85 @@
+// Generated file, DON'T EDIT IT
+package "AndreiB180/laz-viewer/text"
+
+import {
+  "AndreiB180/laz-viewer/cloud",
+  "moonbitlang/core/debug",
+  "moonbitlang/core/json",
+}
+
+// Values
+pub fn digits_for(Double) -> Int32
+
+pub fn fixed(Double, Int32) -> String
+
+pub fn grouped(Int32) -> String
+
+pub fn legend(@cloud.Report, @cloud.Mode) -> Legend?
+
+// Errors
+
+// Types and methods
+#derive(@json.ToJson)
+pub struct ClassRow {
+  code : Int32
+  name : String
+  count : String
+  color : String
+}
+
+#derive(@json.ToJson)
+pub struct Description {
+  facts : Array[(String, String)]
+  extent : Array[(String, String, String)]
+  classes : Array[ClassRow]
+  modes : Array[ModeChoice]
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum Language {
+  English
+  Chinese
+}
+pub fn Language::class_name(Self, Int32) -> String
+pub fn Language::describe(Self, @cloud.Report) -> Description
+pub fn Language::mode(Self, @cloud.Mode) -> String
+pub fn Language::of(String) -> Self
+pub fn Language::problem(Self, @cloud.Problem) -> String
+pub fn Language::words(Self) -> Words
+
+#derive(@json.ToJson)
+pub struct Legend {
+  colors : Array[String]
+  low : String
+  high : String
+}
+
+#derive(@json.ToJson)
+pub struct ModeChoice {
+  mode : @cloud.Mode
+  name : String
+}
+
+#derive(@json.ToJson)
+pub struct Words {
+  tag : String
+  title : String
+  open : String
+  sample : String
+  other : String
+  other_tag : String
+  prompt : String
+  reading : String
+  color_by : String
+  points : String
+  shown : String
+  format : String
+  time : String
+  lowest : String
+  highest : String
+  classes : String
+}
+
+// Type aliases
+
+// Traits
