@@ -13,18 +13,11 @@ each. Whole files can be converted between LAS and LAZ.
 
 ## Installation
 
-The package is not on mooncakes.io yet. Until it is, put a copy next to your module and
-make both members of a workspace. In a file `moon.work` above them:
-
 ```
-members = [
-  "./your-module",
-  "./moonlaz",
-]
+moon add AndreiB180/laz
 ```
 
-Then add `"AndreiB180/laz@0.1.0"` to the imports in `moon.mod` of your module, and the
-packages you need to `moon.pkg`:
+Then import the packages you need in `moon.pkg`:
 
 ```
 import {

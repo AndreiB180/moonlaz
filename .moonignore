@@ -1,0 +1,9 @@
+.DS_Store
+_build/
+target/
+.mooncakes/
+.moonagent/
+__pycache__/
+# not part of the published package
+/examples/
+/moon.work
