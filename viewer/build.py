@@ -14,4 +14,4 @@ subprocess.run(["moon", "build", "--release", "--target", "js", "viewer/app"], c
 shutil.rmtree(SITE, ignore_errors=True)
 shutil.copytree("viewer/web", SITE)
 shutil.copy("_build/js/release/build/AndreiB180/laz-viewer/app/app.js", SITE / "moonlaz.js")
-shutil.copy("examples/data/grand-teton.laz", SITE)
+shutil.copy("viewer/data/grand-teton-river.laz", SITE)

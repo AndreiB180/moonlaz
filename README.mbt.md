@@ -18,7 +18,8 @@ each. Whole files can be converted between LAS and LAZ.
 <https://andreib180.github.io/moonlaz/> opens LAS and LAZ files in the browser. This
 library, compiled to JavaScript, decompresses them there; they are not uploaded. The
 source is in [viewer](https://github.com/AndreiB180/moonlaz/tree/main/viewer), a module
-of its own. The picture shows the first of the real files listed below.
+of its own. The page starts with a small part of the first of the real files listed below;
+the picture shows all of it.
 
 ![Trees on both sides of a river, colored by height. Next to them are the number of points, the point format, the extent and the classes.](https://raw.githubusercontent.com/AndreiB180/moonlaz/main/viewer/screenshot.png)
 
@@ -320,6 +321,8 @@ writes in the first two cases below and in the fourth.
   (`12WTP090720` and `12WTP270840`) of the lidar project WY_GrandTetonNP_D22. Map services
   and data available from U.S. Geological Survey, National Geospatial Program. They are
   in the [public domain](https://www.usgs.gov/faqs/what-are-terms-uselicensing-map-services-and-data-national-map).
+  `viewer/data/grand-teton-river.laz` has the points of the second one from 230 by 200
+  metres, without those classified as noise, compressed by this library.
 - The other two real files are test data of [PDAL](https://github.com/PDAL/PDAL),
   copyright Hobu, Inc., under the BSD license. They are downloaded for the tests and not
   part of this repository.

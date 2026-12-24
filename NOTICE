@@ -13,5 +13,5 @@ LASzip, https://github.com/LASzip/LASzip, of which laz-rs is a translation
 
 conformance/fixtures.mbt contains test files of both programs.
 
-examples/data/grand-teton.laz is data of the U.S. Geological Survey, National
-Geospatial Program, in the public domain.
+examples/data/grand-teton.laz and viewer/data/grand-teton-river.laz are data of the U.S.
+Geological Survey, National Geospatial Program, in the public domain.

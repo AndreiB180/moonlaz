@@ -3,7 +3,7 @@
 import * as moonlaz from "./moonlaz.js";
 import { Picture } from "./picture.js";
 
-const SAMPLE = "grand-teton.laz";
+const SAMPLE = "grand-teton-river.laz";
 // if a file has more points, only so many are drawn
 const LIMIT = matchMedia("(pointer: coarse)").matches ? 400000 : 1000000;
 
@@ -191,4 +191,5 @@ addEventListener("drop", (event) => {
   readFile(event.dataTransfer.files[0]);
 });
 
-render();
+// something to see from the start
+read(SAMPLE, { address: SAMPLE });

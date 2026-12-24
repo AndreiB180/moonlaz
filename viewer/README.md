@@ -22,6 +22,7 @@ publishes the page from the main branch.
 | `text` | everything the page says, in English and Chinese |
 | `app` | the functions for JavaScript |
 | `web` | the page itself: events, the worker, the calls of WebGL |
+| `data` | the points that the page shows at the start |
 
 The first four are MoonBit. All but `app` can be compiled and tested with every backend.
 

@@ -8,7 +8,7 @@ LAZ 是激光雷达点云常用的无损压缩格式，美国地质调查局的�
 
 ## 在浏览器里看点云
 
-打开 <https://andreib180.github.io/moonlaz/>，把 .las 或 .laz 文件拖进去就能看。文件由编译成 JavaScript 的本库在浏览器里解压，不会上传。源码在 [viewer](viewer)，是一个单独的模块。
+打开 <https://andreib180.github.io/moonlaz/>，把 .las 或 .laz 文件拖进去就能看。文件由编译成 JavaScript 的本库在浏览器里解压，不会上传。网页打开时先显示一小块真实地形。源码在 [viewer](viewer)，是一个单独的模块。
 
 图里是美国大提顿国家公园的一块地形，文件里有 171 万个点，画出了其中 100 万个。数据来自美国地质调查局。
 

@@ -24,7 +24,7 @@ import threading
 from PIL import Image
 from playwright.sync_api import expect, sync_playwright
 
-SAMPLE = pathlib.Path("examples/data/grand-teton.laz")
+SAMPLE = pathlib.Path("viewer/data/grand-teton-river.laz")
 BACKGROUND = (0x20, 0x23, 0x26)
 COMPUTER = dict(viewport={"width": 1280, "height": 800}, locale="en-US")
 PHONE = dict(viewport={"width": 390, "height": 844}, device_scale_factor=3, is_mobile=True,
@@ -174,7 +174,9 @@ def check(browser, address, expected, device, picture):
     page.on("pageerror", lambda error: errors.append(error))
     page.on("request", lambda request: requests.append(request))
     page.goto(address)
-    assert page.locator("#name").text_content() == "" and page.locator("#panel").is_hidden()
+    # the sample is open from the start
+    page.locator("#panel").wait_for()
+    assert page.locator("#name").text_content() == SAMPLE.name and shown(page) == expected
     check_sample(page, expected)
     page.screenshot(path=picture)
     if device is PHONE:
