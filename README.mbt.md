@@ -1,5 +1,7 @@
 # LAZ for MoonBit
 
+[中文说明](README.zh.md)
+
 Reads and writes the compressed points of LAZ files, the usual format for LiDAR point
 clouds. This is a MoonBit implementation of the format of
 [LASzip](https://github.com/LASzip/LASzip), based on its Rust translation
@@ -129,7 +131,7 @@ never abort the program. As the format has no checksums, damage can go unnoticed
 ## Examples
 
 The directory `examples` is a module of its own, so that its dependencies do not become
-those of the library. Run these at the top of the repository:
+those of the library. Run these at the top of the repository, after one `moon update`:
 
 - `moon run examples/info [file]` prints the number of points of a LAS or LAZ file, their
   extent, and how many belong to each class:
