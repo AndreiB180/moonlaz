@@ -6,6 +6,14 @@ LAZ 是激光雷达点云常用的无损压缩格式，美国地质调查局的�
 
 [`wrMamba/moonlas`](https://mooncakes.io/docs/wrMamba/moonlas) 能分析和编辑 LAS 文件，但读不了 LAZ。两个库接起来，就能直接处理 LAZ 文件。
 
+## 在浏览器里看点云
+
+打开 <https://andreib180.github.io/moonlaz/>，把 .las 或 .laz 文件拖进去就能看。文件由编译成 JavaScript 的本库在浏览器里解压，不会上传。源码在 [viewer](viewer)，是一个单独的模块。
+
+图里是美国大提顿国家公园的一块地形，文件里有 171 万个点，画出了其中 100 万个。数据来自美国地质调查局。
+
+![河两岸的树林，按高度着色，旁边是点数、点格式、范围和分类](viewer/screenshot.png)
+
 ## 功能
 
 - 点格式 0 到 10 的压缩和解压，每种格式现有的两个版本都支持。

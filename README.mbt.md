@@ -13,6 +13,15 @@ wasm, wasm-gc and js backends without C code, and gives the same bytes on all of
 Point formats 0 to 10 can be compressed and decompressed, in both versions that exist of
 each. Whole files can be converted between LAS and LAZ.
 
+## Viewer
+
+<https://andreib180.github.io/moonlaz/> opens LAS and LAZ files in the browser. This
+library, compiled to JavaScript, decompresses them there; they are not uploaded. The
+source is in [viewer](https://github.com/AndreiB180/moonlaz/tree/main/viewer), a module
+of its own. The picture shows the first of the real files listed below.
+
+![Trees on both sides of a river, colored by height. Next to them are the number of points, the point format, the extent and the classes.](https://raw.githubusercontent.com/AndreiB180/moonlaz/main/viewer/screenshot.png)
+
 ## Installation
 
 ```

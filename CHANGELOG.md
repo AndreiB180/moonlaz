@@ -5,6 +5,9 @@
 - A Chinese README and this changelog.
 - A second workflow checks the library with the newest MoonBit release. The first one
   keeps its fixed version, so that its results can be repeated.
+- A viewer for LAS and LAZ files that runs in the browser, at
+  <https://andreib180.github.io/moonlaz/>. It is a module of its own and not part of the
+  package.
 
 ## 0.1.0 (2026-12-24)
 
