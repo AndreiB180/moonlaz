@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.1 (2026-12-30)
 
 - A Chinese README and this changelog.
 - A second workflow checks the library with the newest MoonBit release. The first one
